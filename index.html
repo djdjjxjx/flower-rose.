@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#170d25">
+<title>Цветочное поздравление</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#fff;background:radial-gradient(ellipse at 50% 75%,#4a1d48 0,#21132f 48%,#100c1d 100%)}
+#scene{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+main{position:relative;z-index:1;min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 18px 34px}
+h1{font-size:clamp(28px,8vw,42px);line-height:1.12;margin:0 0 12px;text-shadow:0 3px 22px #ff5b9b80}
+p{font-size:15px;line-height:1.5;color:#f6ddec;max-width:330px;margin:0 0 24px}
+button{border:0;border-radius:999px;padding:15px 28px;background:linear-gradient(135deg,#ff7aa8,#d83e83);color:white;font-size:16px;font-weight:700;box-shadow:0 8px 30px #f04e9b55;cursor:pointer;transition:transform .2s}
+button:active{transform:scale(.96)}button:disabled{opacity:.7}
+#status{min-height:24px;margin-top:16px;color:#ffd9e9;font-size:13px}
+.rose-wrap{width:230px;height:260px;position:relative;margin:4px 0 12px;filter:drop-shadow(0 10px 24px #fa4d9a30)}
+.rose{position:absolute;left:50%;bottom:44px;width:130px;height:130px;transform:translateX(-50%) scale(.12);opacity:0}
+.rose.open{animation:bloom 3.2s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes bloom{0%{transform:translateX(-50%) scale(.12) rotate(-18deg);opacity:0}55%{opacity:1}100%{transform:translateX(-50%) scale(1) rotate(0);opacity:1}}
+.stem{position:absolute;left:50%;bottom:0;width:7px;height:115px;background:linear-gradient(90deg,#174d35,#52a86d,#174d35);border-radius:8px;transform:translateX(-50%) scaleY(0);transform-origin:bottom;transition:transform 1.5s ease}
+.stem.grow{transform:translateX(-50%) scaleY(1)}
+.leaf{position:absolute;width:42px;height:22px;background:linear-gradient(135deg,#7acb7b,#1d7147);border-radius:100% 0 100% 0;bottom:48px;left:calc(50% + 1px);transform:rotate(-25deg) scale(0);transform-origin:left;transition:transform .8s 1s}
+.leaf.two{bottom:76px;left:auto;right:calc(50% + 1px);transform:scale(0) rotate(205deg)}
+.leaf.show{transform:rotate(-25deg) scale(1)}.leaf.two.show{transform:rotate(205deg) scale(1)}
+.petal{position:absolute;left:50%;top:50%;width:48px;height:67px;border-radius:55% 55% 45% 45%;background:linear-gradient(145deg,#ffb0ca,#ed397c 65%,#a91658);transform-origin:50% 90%;box-shadow:inset -5px -5px 12px #9b174d55,inset 4px 4px 10px #ffe0ed66}
+.petal:nth-child(1){transform:translate(-50%,-90%) rotate(0deg)}
+.petal:nth-child(2){transform:translate(-50%,-90%) rotate(45deg)}
+.petal:nth-child(3){transform:translate(-50%,-90%) rotate(90deg)}
+.petal:nth-child(4){transform:translate(-50%,-90%) rotate(135deg)}
+.petal:nth-child(5){transform:translate(-50%,-90%) rotate(180deg)}
+.petal:nth-child(6){transform:translate(-50%,-90%) rotate(225deg)}
+.petal:nth-child(7){transform:translate(-50%,-90%) rotate(270deg)}
+.petal:nth-child(8){transform:translate(-50%,-90%) rotate(315deg)}
+.center{position:absolute;left:50%;top:50%;width:35px;height:35px;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle at 35% 30%,#ffe4a0,#ff9b43 55%,#bd4b35);box-shadow:0 0 15px #ffb44d}
+#final{display:none;font-size:clamp(22px,6vw,32px);font-weight:800;color:#ffe1ee;text-shadow:0 0 22px #ff66ae;margin-top:4px}
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<main>
+  <h1>Для тебя 🌹</h1>
+  <p>Немного красоты, цветов и волшебства — просто нажми на кнопку.</p>
+  <div class="rose-wrap">
+    <div class="stem" id="stem"></div><div class="leaf" id="leaf1"></div><div class="leaf two" id="leaf2"></div>
+    <div class="rose" id="rose">
+      <i class="petal"></i><i class="petal"></i><i class="petal"></i><i class="petal"></i>
+      <i class="petal"></i><i class="petal"></i><i class="petal"></i><i class="petal"></i><i class="center"></i>
+    </div>
+  </div>
+  <button id="start">Раскрыть цветы ✨</button>
+  <div id="status">Нажми — и начнётся маленькое чудо</div>
+  <div id="final">Пусть каждый день будет ярким! 💖</div>
+</main>
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();try{tg.setHeaderColor('#170d25');tg.setBackgroundColor('#170d25')}catch(e){}}
+const canvas=document.getElementById('scene'),ctx=canvas.getContext('2d');
+let w,h,dpr,particles=[],flowers=[],started=false,fireworks=false,raf;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);w=innerWidth;h=innerHeight;canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+addEventListener('resize',resize);resize();
+const rand=(a,b)=>Math.random()*(b-a)+a;
+function makeFlower(){return{x:rand(0,w),y:rand(0,h),s:rand(7,17),rot:rand(0,6.28),speed:rand(.08,.35),hue:rand(320,390),alpha:rand(.3,.8)}}
+for(let i=0;i<55;i++)flowers.push(makeFlower());
+function drawFlower(f){ctx.save();ctx.translate(f.x,f.y);ctx.rotate(f.rot);ctx.globalAlpha=f.alpha;for(let i=0;i<5;i++){ctx.rotate(Math.PI*2/5);ctx.beginPath();ctx.ellipse(0,-f.s*.65,f.s*.34,f.s*.68,0,0,Math.PI*2);ctx.fillStyle=`hsl(${f.hue},85%,${65+Math.sin(f.rot)*8}%)`;ctx.fill()}ctx.beginPath();ctx.arc(0,0,f.s*.25,0,Math.PI*2);ctx.fillStyle='#ffe3a2';ctx.fill();ctx.restore()}
+function burst(x,y){const hue=rand(0,360);for(let i=0;i<85;i++){let a=rand(0,Math.PI*2),v=rand(1.3,5.5);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rand(45,90),max:90,hue,size:rand(1.5,3.5)})}}
+function animate(){ctx.clearRect(0,0,w,h);
+  for(const f of flowers){f.y-=f.speed*.25;f.rot+=.002;if(f.y<-25){f.y=h+20;f.x=rand(0,w)}drawFlower(f)}
+  for(let i=particles.length-1;i>=0;i--){const p=particles[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.035;p.vx*=.99;p.life--;ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=`hsl(${p.hue},100%,65%)`;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();if(p.life<=0)particles.splice(i,1)}
+  ctx.globalAlpha=1;
+  if(fireworks&&Math.random()<.055)burst(rand(w*.15,w*.85),rand(h*.12,h*.58));
+  raf=requestAnimationFrame(animate)}
+animate();
+document.getElementById('start').addEventListener('click',()=>{
+ if(started)return;started=true;
+ const btn=document.getElementById('start');btn.disabled=true;btn.textContent='Цветы распускаются…';
+ document.getElementById('status').textContent='Роза раскрывает лепестки, вокруг расцветают цветы…';
+ document.getElementById('stem').classList.add('grow');
+ setTimeout(()=>{document.getElementById('leaf1').classList.add('show');document.getElementById('leaf2').classList.add('show')},650);
+ setTimeout(()=>document.getElementById('rose').classList.add('open'),900);
+ setTimeout(()=>{for(let i=0;i<24;i++)flowers.push(makeFlower());document.getElementById('status').textContent='А теперь — праздничный салют!';fireworks=true;burst(w*.5,h*.32);burst(w*.28,h*.4);burst(w*.72,h*.38);document.getElementById('final').style.display='block';btn.textContent='Готово 💗'},4100);
+});
+</script>
+</body></html>
